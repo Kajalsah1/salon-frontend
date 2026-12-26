@@ -1,25 +1,39 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { Check, Scissors } from 'lucide-react'
 import Button from '../components/Button'
 import Input from '../components/Input'
+import { useAuth } from '../auth.jsx'
 
 export default function Login() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const { login, register } = useAuth()
   const [mode, setMode] = useState('signin') // 'signin' | 'signup'
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
 
   const update = (key) => (e) => setForm({ ...form, [key]: e.target.value })
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     if (mode === 'signup' && !form.name.trim()) return setError('Please enter your name.')
     if (!/^\S+@\S+\.\S+$/.test(form.email)) return setError('Please enter a valid email.')
     if (form.password.length < 6) return setError('Password must be at least 6 characters.')
     setError('')
-    // Temporary until the backend exists: any email containing "admin" goes to the admin panel
-    navigate(form.email.includes('admin') ? '/admin' : '/')
+    setLoading(true)
+    try {
+      const user = mode === 'signin'
+        ? await login(form.email, form.password)
+        : await register(form.name, form.email, form.password)
+      const next = params.get('next')
+      navigate(next || (user.role === 'admin' ? '/admin' : '/'))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -60,16 +74,13 @@ export default function Login() {
             </p>
           </div>
 
-          {/* Tabs */}
           <div className="flex rounded-full bg-sand p-1">
             {[['signin', 'Sign in'], ['signup', 'Create account']].map(([key, text]) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => { setMode(key); setError('') }}
-                className={`flex-1 cursor-pointer rounded-full py-2.5 text-sm ${
-                  mode === key ? 'bg-white font-semibold shadow-sm' : 'font-medium text-muted'
-                }`}
+                className={`flex-1 cursor-pointer rounded-full py-2.5 text-sm ${mode === key ? 'bg-white font-semibold shadow-sm' : 'font-medium text-muted'}`}
               >
                 {text}
               </button>
@@ -84,24 +95,12 @@ export default function Login() {
 
           {error && <p className="rounded-[10px] bg-[#F3D9D6] px-3 py-2.5 text-sm font-medium text-[#9A3B30]">{error}</p>}
 
-          {mode === 'signin' && (
-            <div className="flex items-center justify-between text-sm">
-              <label className="flex cursor-pointer items-center gap-2">
-                <input type="checkbox" defaultChecked className="size-4 accent-plum" /> Remember me
-              </label>
-              <a href="#" className="font-semibold text-clay">Forgot password?</a>
-            </div>
-          )}
-
-          <Button full type="submit">{mode === 'signin' ? 'Sign in' : 'Create account'}</Button>
-
-          <div className="flex items-center gap-3 text-[13px] text-muted">
-            <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
-          </div>
-          <Button full variant="secondary" type="button">Continue with Google</Button>
+          <Button full type="submit" disabled={loading}>
+            {loading ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}
+          </Button>
 
           <p className="text-center text-sm text-muted">
-            Salon staff? Sign in with your admin email to open the admin panel.
+            Salon staff? Sign in with your admin account to open the admin panel.
           </p>
         </form>
       </div>

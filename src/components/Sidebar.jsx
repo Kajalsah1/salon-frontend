@@ -1,5 +1,6 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 import { LayoutDashboard, CalendarDays, Scissors, Users, User, SlidersHorizontal, LogOut } from 'lucide-react'
+import { useAuth } from '../auth.jsx'
 
 const items = [
   ['/admin', 'Dashboard', LayoutDashboard],
@@ -10,7 +11,12 @@ const items = [
   ['/admin/settings', 'Settings', SlidersHorizontal],
 ]
 
+const initials = (n) => n.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
+
 export default function Sidebar() {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+
   return (
     <aside className="sticky top-0 flex h-screen w-66 shrink-0 flex-col gap-8 bg-plum px-5 py-7">
       <div className="flex items-center gap-2.5 px-2">
@@ -30,9 +36,7 @@ export default function Sidebar() {
             to={to}
             end={to === '/admin'}
             className={({ isActive }) =>
-              `flex items-center gap-3 rounded-[10px] px-3.5 py-3 text-[15px] font-medium ${
-                isActive ? 'bg-white/12 text-white' : 'text-[#CCB8C7] hover:bg-white/5'
-              }`
+              `flex items-center gap-3 rounded-[10px] px-3.5 py-3 text-[15px] font-medium ${isActive ? 'bg-white/12 text-white' : 'text-[#CCB8C7] hover:bg-white/5'}`
             }
           >
             {({ isActive }) => (
@@ -46,12 +50,16 @@ export default function Sidebar() {
       </nav>
 
       <div className="mt-auto flex items-center gap-3 rounded-xl bg-[#5A3050] p-3">
-        <span className="grid size-9 place-items-center rounded-full bg-clay text-[13px] font-semibold text-white">RK</span>
-        <div className="flex-1">
-          <p className="text-sm font-semibold text-white">Rina Karki</p>
+        <span className="grid size-9 place-items-center rounded-full bg-clay text-[13px] font-semibold text-white">
+          {user ? initials(user.name) : '?'}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-white">{user?.name}</p>
           <p className="text-xs text-[#CCB8C7]">Salon owner</p>
         </div>
-        <LogOut size={18} className="cursor-pointer text-[#CCB8C7]" />
+        <button onClick={() => { logout(); navigate('/login') }} title="Log out" className="cursor-pointer text-[#CCB8C7] hover:text-white">
+          <LogOut size={18} />
+        </button>
       </div>
     </aside>
   )

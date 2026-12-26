@@ -2,11 +2,10 @@ import { useLocation, useNavigate, Link } from 'react-router-dom'
 import { Check, Mail } from 'lucide-react'
 import Button from '../components/Button'
 import StatusBadge from '../components/StatusBadge'
-import { services, formatPrice } from '../data/mockData'
-import { fromDateKey } from '../data/bookingsStore'
+import { formatPrice, formatTime } from '../data/mockData'
 import { formatDate } from './Book'
 
-const label = (t) => { const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}` }
+const fromKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d) }
 
 export default function BookingConfirmed() {
   const { state } = useLocation()
@@ -21,9 +20,6 @@ export default function BookingConfirmed() {
     )
   }
 
-  const service = services.find((s) => s.id === state.serviceId)
-  const date = fromDateKey(state.date)
-
   return (
     <div className="grid min-h-[calc(100vh-80px)] place-items-center py-12">
       <div className="flex w-[560px] flex-col items-center gap-7 rounded-[28px] border border-line bg-white p-12 shadow-[0_16px_40px_rgba(74,35,64,0.08)]">
@@ -32,19 +28,19 @@ export default function BookingConfirmed() {
         </span>
         <div className="space-y-2.5 text-center">
           <h1 className="font-display text-[40px] font-semibold">You’re booked!</h1>
-          <p className="mx-auto max-w-[420px] leading-6 text-muted">We’ve sent a confirmation to your email. See you soon!</p>
+          <p className="mx-auto max-w-[420px] leading-6 text-muted">Your appointment is saved. See you soon!</p>
         </div>
         <div className="w-full space-y-3.5 rounded-[18px] bg-cream p-6">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-bold tracking-[0.04em] text-plum">Booking #{state.id}</span>
+            <span className="text-sm font-bold tracking-[0.04em] text-plum">Booking #VLV-{String(state.id).padStart(4, '0')}</span>
             <StatusBadge status={state.status} />
           </div>
           {[
-            ['Service', service.name],
-            ['Stylist', state.stylistName],
-            ['When', `${formatDate(date)} · ${label(state.time)}`],
+            ['Service', state.serviceName],
+            ['Stylist', state.stylistName ?? 'Any stylist'],
+            ['When', `${formatDate(fromKey(state.date))} · ${formatTime(state.time)}`],
             ['Where', 'Velvet, Jhamsikhel'],
-            ['Total', `${formatPrice(service.price)} (pay at salon)`],
+            ['Total', `${formatPrice(state.price)} (pay at salon)`],
           ].map(([k, v]) => (
             <div key={k} className="flex justify-between text-[15px]">
               <span className="text-muted">{k}</span>
@@ -53,10 +49,10 @@ export default function BookingConfirmed() {
           ))}
         </div>
         <div className="flex w-full gap-3">
-          <Button variant="secondary" full>Add to calendar</Button>
+          <Button variant="secondary" full onClick={() => navigate('/')}>Back to home</Button>
           <Button full onClick={() => navigate('/my-bookings')}>View my bookings</Button>
         </div>
-        <p className="flex items-center gap-2 text-[13px] text-muted"><Mail size={16} /> A reminder will be emailed 24 hours before</p>
+        <p className="flex items-center gap-2 text-[13px] text-muted"><Mail size={16} /> Free cancellation up to 2 hours before</p>
       </div>
     </div>
   )

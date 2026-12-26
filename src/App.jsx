@@ -12,6 +12,7 @@ import Dashboard from './pages/admin/Dashboard'
 import Appointments from './pages/admin/Appointments'
 import AdminServices from './pages/admin/AdminServices'
 import Staff from './pages/admin/Staff'
+import { RequireAuth } from './auth.jsx'
 
 export default function App() {
   return (
@@ -23,11 +24,11 @@ export default function App() {
         <Route path="/services" element={<Services />} />
         <Route path="/stylists" element={<Placeholder title="Stylists" />} />
         <Route path="/book" element={<Book />} />
-        <Route path="/booking-confirmed" element={<BookingConfirmed />} />
-        <Route path="/my-bookings" element={<MyBookings />} />
+        <Route path="/booking-confirmed" element={<RequireAuth><BookingConfirmed /></RequireAuth>} />
+        <Route path="/my-bookings" element={<RequireAuth><MyBookings /></RequireAuth>} />
       </Route>
 
-      <Route path="/admin" element={<AdminLayout />}>
+      <Route path="/admin" element={<RequireAuth admin><AdminLayout /></RequireAuth>}>
         <Route index element={<Dashboard />} />
         <Route path="appointments" element={<Appointments />} />
         <Route path="services" element={<AdminServices />} />

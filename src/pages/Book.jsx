@@ -3,60 +3,75 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { Check, Star, ChevronLeft, ChevronRight, Info } from 'lucide-react'
 import Button from '../components/Button'
 import ServiceImage from '../components/ServiceImage'
-import { services, stylists, formatPrice, formatDuration } from '../data/mockData'
-import { addBooking, toDateKey } from '../data/bookingsStore'
+import { formatPrice, formatDuration } from '../data/mockData'
+import { api } from '../api'
+import { useApi, useServices } from '../useApi'
+import { useAuth } from '../auth.jsx'
 
-const SLOTS = ['10:00', '10:45', '11:30', '12:15', '13:00', '13:45', '14:30', '15:15', '16:00', '16:45', '17:30', '18:15']
 const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const COLORS = ['#D99E8C', '#8C5C80', '#B89985']
+const COLORS = ['#D99E8C', '#8C5C80', '#B89985', '#736B80', '#C7806F', '#998C99']
 
 const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
 const label = (min) => { const h = Math.floor(min / 60), m = min % 60; return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}` }
-const initials = (n) => n.split(' ').map((w) => w[0]).join('')
+const initials = (n) => n.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
 const sameDay = (a, b) => a && b && a.toDateString() === b.toDateString()
+const toDateKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 export const formatDate = (d) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 
 export default function Book() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const service = services.find((s) => s.id === Number(params.get('service'))) ?? services[0]
+  const { user } = useAuth()
+  const { data: services } = useServices()
+  const { data: staff } = useApi('/staff')
 
   const today = new Date(); today.setHours(0, 0, 0, 0)
   const [stylistId, setStylistId] = useState(0) // 0 = any stylist
   const [month, setMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1))
   const [date, setDate] = useState(null)
   const [time, setTime] = useState(null)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
 
-  const stylist = stylists.find((s) => s.id === stylistId)
+  const service = services?.find((s) => s.id === Number(params.get('service'))) ?? services?.[0]
+  const stylist = staff?.find((s) => s.id === stylistId)
 
-  // Calendar cells
+  // Real availability from the backend
+  const availPath = date && service
+    ? `/appointments/availability?date=${toDateKey(date)}&serviceId=${service.id}${stylistId ? `&staffId=${stylistId}` : ''}`
+    : null
+  const { data: avail, loading: slotsLoading } = useApi(availPath)
+  const slots = avail?.slots ?? []
+  const noneFree = date && !slotsLoading && slots.length > 0 && slots.every((s) => !s.available)
+
+  if (!services || !staff) return <p className="px-20 py-20 text-muted">Loading…</p>
+
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
   const cells = [
     ...Array(month.getDay()).fill(null),
     ...Array.from({ length: daysInMonth }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1)),
   ]
-  const isClosed = (d) => d < today || d.getDay() === 6 // past or Saturday
+  const isClosed = (d) => d < today || d.getDay() === 6
   const canPrev = month > new Date(today.getFullYear(), today.getMonth(), 1)
   const shiftMonth = (n) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1))
-
-  // Fake "already booked" slots until the backend exists
-  const isTaken = (slot, i) => {
-    if (!date) return true
-    const now = new Date()
-    if (sameDay(date, now) && toMin(slot) <= now.getHours() * 60 + now.getMinutes()) return true
-    return (i + date.getDate() + stylistId) % 4 === 0
-  }
-
   const step = time ? 4 : date ? 3 : 2
 
-  function confirm() {
-    const booking = addBooking({
-      serviceId: service.id,
-      stylistName: stylist?.name ?? 'Any stylist',
-      date: toDateKey(date),
-      time,
-    })
-    navigate('/booking-confirmed', { state: booking })
+  async function confirm() {
+    if (!user) return navigate(`/login?next=${encodeURIComponent(`/book?service=${service.id}`)}`)
+    setSaving(true)
+    setError('')
+    try {
+      const booking = await api('/appointments', {
+        method: 'POST',
+        body: { serviceId: service.id, staffId: stylistId || null, date: toDateKey(date), time },
+      })
+      navigate('/booking-confirmed', { state: booking })
+    } catch (err) {
+      setError(err.message)
+      setTime(null)
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -86,7 +101,7 @@ export default function Book() {
               <p className="text-sm text-muted">Or pick “Any stylist” for the earliest slot.</p>
             </div>
             <div className="grid grid-cols-4 gap-4">
-              {[{ id: 0, name: 'Any stylist', role: 'Earliest available' }, ...stylists].map((s, i) => {
+              {[{ id: 0, name: 'Any stylist', role: 'Earliest available' }, ...staff].map((s, i) => {
                 const sel = s.id === stylistId
                 return (
                   <button
@@ -94,7 +109,7 @@ export default function Book() {
                     onClick={() => { setStylistId(s.id); setTime(null) }}
                     className={`relative flex cursor-pointer flex-col items-center gap-3 rounded-[18px] bg-white p-4.5 ${sel ? 'border-2 border-plum' : 'border border-line hover:border-plum/40'}`}
                   >
-                    <span className="grid size-16 place-items-center rounded-full text-xl font-semibold text-white" style={{ background: s.id ? COLORS[i - 1] : '#F3ECE3' }}>
+                    <span className="grid size-16 place-items-center rounded-full text-xl font-semibold text-white" style={{ background: s.id ? COLORS[(i - 1) % COLORS.length] : '#F3ECE3' }}>
                       {s.id ? initials(s.name) : <span className="text-plum">✦</span>}
                     </span>
                     <span className="text-center">
@@ -127,7 +142,7 @@ export default function Book() {
                   <div key={i} className="grid place-items-center">
                     <button
                       disabled={isClosed(d)}
-                      onClick={() => { setDate(d); setTime(null) }}
+                      onClick={() => { setDate(d); setTime(null); setError('') }}
                       className={`size-10 cursor-pointer rounded-full text-sm font-medium disabled:cursor-not-allowed disabled:text-[#BFB5B8] ${
                         sameDay(d, date) ? 'bg-plum font-bold text-white' : sameDay(d, today) ? 'border-[1.5px] border-clay font-bold' : 'hover:bg-plum-soft'
                       } ${d.getDay() === 6 && d >= today ? 'line-through' : ''}`}
@@ -152,23 +167,28 @@ export default function Book() {
                   {date ? `${formatDate(date)} · ${stylist ? 'with ' + stylist.name.split(' ')[0] : 'any stylist'}` : 'Pick a date first'}
                 </p>
               </div>
-              <div className="grid grid-cols-3 gap-2">
-                {SLOTS.map((s, i) => {
-                  const taken = isTaken(s, i), sel = s === time
-                  return (
-                    <button
-                      key={s}
-                      disabled={taken}
-                      onClick={() => setTime(s)}
-                      className={`cursor-pointer rounded-[10px] py-2.5 text-[13px] font-semibold disabled:cursor-not-allowed ${
-                        sel ? 'bg-plum text-white' : taken ? 'bg-sand text-[#BFB5B8] line-through' : 'border border-line hover:border-plum'
-                      }`}
-                    >
-                      {label(toMin(s))}
-                    </button>
-                  )
-                })}
-              </div>
+              {!date ? null : slotsLoading ? (
+                <p className="py-6 text-center text-sm text-muted">Checking availability…</p>
+              ) : (
+                <div className="grid grid-cols-3 gap-2">
+                  {slots.map((s) => {
+                    const sel = s.time === time
+                    return (
+                      <button
+                        key={s.time}
+                        disabled={!s.available}
+                        onClick={() => setTime(s.time)}
+                        className={`cursor-pointer rounded-[10px] py-2.5 text-[13px] font-semibold disabled:cursor-not-allowed ${
+                          sel ? 'bg-plum text-white' : !s.available ? 'bg-sand text-[#BFB5B8] line-through' : 'border border-line hover:border-plum'
+                        }`}
+                      >
+                        {label(toMin(s.time))}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+              {noneFree && <p className="text-sm text-[#9A3B30]">No free slots. Try another day or stylist.</p>}
               <p className="flex items-center gap-2 text-xs text-muted"><Info size={14} /> Crossed-out slots are already booked</p>
             </div>
           </div>
@@ -206,7 +226,10 @@ export default function Book() {
           <p className="flex items-center gap-2 rounded-[10px] bg-plum-soft px-3 py-2.5 text-[13px] font-medium text-plum">
             <Info size={14} /> Pay at the salon after your service
           </p>
-          <Button full disabled={!date || !time} onClick={confirm}>Confirm booking</Button>
+          {error && <p className="rounded-[10px] bg-[#F3D9D6] px-3 py-2.5 text-sm font-medium text-[#9A3B30]">{error}</p>}
+          <Button full disabled={!date || !time || saving} onClick={confirm}>
+            {saving ? 'Booking…' : user ? 'Confirm booking' : 'Log in to book'}
+          </Button>
           <p className="text-center text-xs text-muted">Free cancellation up to 2 hours before</p>
         </aside>
       </div>
