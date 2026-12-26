@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --color-plum: #4A2340;
+  --color-plum-soft: #EFE6EC;
+  --color-clay: #C0705A;
+  --color-cream: #FAF6F1;
+  --color-sand: #F3ECE3;
+  --color-ink: #231A20;
+  --color-muted: #7A6E72;
+  --color-line: #E8DFD6;
+
+  --font-display: "Fraunces", serif;
+  --font-sans: "DM Sans", sans-serif;
+}
+
+body {
+  @apply bg-cream text-ink font-sans;
+}
