@@ -2,56 +2,56 @@ import { useState } from 'react'
 import { Star, Search, X } from 'lucide-react'
 import Button from '../../components/Button'
 import Input from '../../components/Input'
+import { api } from '../../api'
+import { useApi } from '../../useApi'
 
 const DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 const COLORS = ['#D99E8C', '#8C5C80', '#B89985', '#736B80', '#C7806F', '#998C99']
-
-const INITIAL = [
-  { id: 1, name: 'Sita Gurung', role: 'Senior stylist', rating: 4.9, today: 5, month: 118, days: [0, 1, 2, 3, 4, 5], skills: ['Cuts', 'Styling', 'Bridal hair'] },
-  { id: 2, name: 'Anish Maharjan', role: 'Colour expert', rating: 4.8, today: 3, month: 86, days: [0, 1, 2, 4, 5], skills: ['Colour', 'Keratin', 'Highlights'] },
-  { id: 3, name: 'Pooja Tamang', role: 'Nail & skin specialist', rating: 4.7, today: 4, month: 102, days: [0, 1, 3, 4, 5], skills: ['Facials', 'Mani & Pedi'] },
-  { id: 4, name: 'Rajan Thapa', role: 'Barber', rating: 4.8, today: 6, month: 154, days: [0, 1, 2, 3, 4, 5], skills: ['Cuts', 'Beard', 'Kids'] },
-  { id: 5, name: 'Mina Rai', role: 'Makeup artist', rating: 4.9, today: 2, month: 41, days: [0, 2, 4, 5], skills: ['Bridal makeup', 'Party makeup'] },
-  { id: 6, name: 'Kabita Shrestha', role: 'Junior stylist', rating: 4.5, today: 0, month: 63, days: [1, 2, 3, 4], skills: ['Blow-dry', 'Cuts'] },
-]
-
 const initials = (n) => n.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
 
 export default function Staff() {
-  const [staff, setStaff] = useState(INITIAL)
+  const { data, loading, reload } = useApi('/staff')
   const [query, setQuery] = useState('')
-  const [editing, setEditing] = useState(null) // id of card in schedule-edit mode
+  const [editing, setEditing] = useState(null)
   const [showAdd, setShowAdd] = useState(false)
   const [form, setForm] = useState({ name: '', role: '', skills: '' })
   const [error, setError] = useState('')
 
+  if (loading && !data) return <p className="text-muted">Loading staff…</p>
+  const staff = data ?? []
   const todayIdx = new Date().getDay()
-  const onDuty = staff.filter((s) => s.days.includes(todayIdx)).length
+  const onDuty = staff.filter((s) => s.workingDays.includes(todayIdx)).length
   const shown = staff.filter((s) => (s.name + s.role).toLowerCase().includes(query.toLowerCase()))
 
-  function toggleDay(id, d) {
-    setStaff(staff.map((s) =>
-      s.id === id ? { ...s, days: s.days.includes(d) ? s.days.filter((x) => x !== d) : [...s.days, d].sort() } : s
-    ))
+  async function toggleDay(s, d) {
+    const days = s.workingDays.includes(d) ? s.workingDays.filter((x) => x !== d) : [...s.workingDays, d]
+    try {
+      await api(`/staff/${s.id}/days`, { method: 'PUT', body: { workingDays: days } })
+      reload()
+    } catch (err) {
+      alert(err.message)
+    }
   }
 
-  function addStaff(e) {
+  async function addStaff(e) {
     e.preventDefault()
     if (!form.name.trim() || !form.role.trim()) return setError('Name and role are required.')
-    const id = Math.max(0, ...staff.map((s) => s.id)) + 1
-    setStaff([...staff, {
-      id, name: form.name.trim(), role: form.role.trim(), rating: 0, today: 0, month: 0,
-      days: [0, 1, 2, 3, 4, 5],
-      skills: form.skills.split(',').map((x) => x.trim()).filter(Boolean),
-    }])
-    setForm({ name: '', role: '', skills: '' })
-    setError('')
-    setShowAdd(false)
+    try {
+      await api('/staff', {
+        method: 'POST',
+        body: { name: form.name, role: form.role, skills: form.skills.split(',').map((x) => x.trim()).filter(Boolean) },
+      })
+      setForm({ name: '', role: '', skills: '' })
+      setError('')
+      setShowAdd(false)
+      reload()
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   return (
     <div className="space-y-6">
-      {/* Topbar */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-[32px] font-semibold">Staff</h1>
@@ -66,17 +66,14 @@ export default function Staff() {
         </div>
       </div>
 
-      {/* Cards: 2 per row on laptops, 3 on big screens */}
       <div className="grid grid-cols-2 gap-5 2xl:grid-cols-3">
         {shown.map((s, i) => {
-          const isOn = s.days.includes(todayIdx)
+          const isOn = s.workingDays.includes(todayIdx)
           const isEditing = editing === s.id
           return (
             <div key={s.id} className={`space-y-4 rounded-[20px] border bg-white p-5.5 ${isEditing ? 'border-plum' : 'border-line'}`}>
               <div className="flex items-center gap-3.5">
-                <span className="grid size-14 shrink-0 place-items-center rounded-full text-lg font-bold text-white" style={{ background: COLORS[i % COLORS.length] }}>
-                  {initials(s.name)}
-                </span>
+                <span className="grid size-14 shrink-0 place-items-center rounded-full text-lg font-bold text-white" style={{ background: COLORS[i % COLORS.length] }}>{initials(s.name)}</span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[17px] font-semibold">{s.name}</p>
                   <p className="truncate text-[13px] text-muted">{s.role}</p>
@@ -106,10 +103,8 @@ export default function Staff() {
                     <button
                       key={idx}
                       disabled={!isEditing}
-                      onClick={() => toggleDay(s.id, idx)}
-                      className={`rounded-lg py-1.5 text-xs font-bold ${isEditing ? 'cursor-pointer hover:ring-2 hover:ring-plum/30' : ''} ${
-                        s.days.includes(idx) ? 'bg-plum text-white' : 'bg-cream text-[#BFB5B8]'
-                      }`}
+                      onClick={() => toggleDay(s, idx)}
+                      className={`rounded-lg py-1.5 text-xs font-bold ${isEditing ? 'cursor-pointer hover:ring-2 hover:ring-plum/30' : ''} ${s.workingDays.includes(idx) ? 'bg-plum text-white' : 'bg-cream text-[#BFB5B8]'}`}
                     >
                       {d}
                     </button>
@@ -117,24 +112,18 @@ export default function Staff() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-1.5">
-                {s.skills.map((k) => (
-                  <span key={k} className="rounded-full bg-plum-soft px-2.5 py-1 text-xs font-semibold text-plum">{k}</span>
-                ))}
+              <div className="flex min-h-6 flex-wrap gap-1.5">
+                {s.skills.map((k) => <span key={k} className="rounded-full bg-plum-soft px-2.5 py-1 text-xs font-semibold text-plum">{k}</span>)}
               </div>
 
-              <div className="flex gap-2.5">
-                <Button variant={isEditing ? 'primary' : 'secondary'} full onClick={() => setEditing(isEditing ? null : s.id)}>
-                  {isEditing ? 'Done' : 'Edit schedule'}
-                </Button>
-                <Button variant="ghost" full>View profile</Button>
-              </div>
+              <Button variant={isEditing ? 'primary' : 'secondary'} full onClick={() => setEditing(isEditing ? null : s.id)}>
+                {isEditing ? 'Done' : 'Edit schedule'}
+              </Button>
             </div>
           )
         })}
       </div>
 
-      {/* Add staff modal */}
       {showAdd && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40" onClick={() => setShowAdd(false)}>
           <form onSubmit={addStaff} onClick={(e) => e.stopPropagation()} className="w-[440px] space-y-4 rounded-3xl bg-white p-7">

@@ -26,7 +26,7 @@ export default function Book() {
   const { data: staff } = useApi('/staff')
 
   const today = new Date(); today.setHours(0, 0, 0, 0)
-  const [stylistId, setStylistId] = useState(0) // 0 = any stylist
+  const [stylistId, setStylistId] = useState(Number(params.get('stylist')) || 0) // 0 = any stylist
   const [month, setMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1))
   const [date, setDate] = useState(null)
   const [time, setTime] = useState(null)
@@ -57,7 +57,7 @@ export default function Book() {
   const step = time ? 4 : date ? 3 : 2
 
   async function confirm() {
-    if (!user) return navigate(`/login?next=${encodeURIComponent(`/book?service=${service.id}`)}`)
+    if (!user) return navigate(`/login?next=${encodeURIComponent(`/book?service=${service.id}${stylistId ? `&stylist=${stylistId}` : ''}`)}`)
     setSaving(true)
     setError('')
     try {
