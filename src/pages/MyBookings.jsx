@@ -91,7 +91,9 @@ export default function MyBookings() {
                   {tab === 'Upcoming' ? (
                     <>
                       <Button variant="ghost" onClick={() => handleCancel(b.id)}>Cancel</Button>
-                      <Button variant="secondary" onClick={() => navigate(`/book?service=${b.serviceId}`)}>Book again</Button>
+                      <Button variant="secondary" onClick={() => navigate(`/book?service=${b.serviceId}&stylist=${b.staffId ?? ''}&reschedule=${b.id}`)}>
+                        Reschedule
+                      </Button>
                     </>
                   ) : (
                     <Button variant="secondary" onClick={() => navigate(`/book?service=${b.serviceId}`)}>Book again</Button>

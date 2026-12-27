@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
-import { Check, Star, ChevronLeft, ChevronRight, Info } from 'lucide-react'
+import { Check, Star, ChevronLeft, ChevronRight, Info, RefreshCw } from 'lucide-react'
 import Button from '../components/Button'
 import ServiceImage from '../components/ServiceImage'
 import { formatPrice, formatDuration } from '../data/mockData'
@@ -25,6 +25,7 @@ export default function Book() {
   const { data: services } = useServices()
   const { data: staff } = useApi('/staff')
 
+  const rescheduleId = Number(params.get('reschedule')) || null
   const today = new Date(); today.setHours(0, 0, 0, 0)
   const [stylistId, setStylistId] = useState(Number(params.get('stylist')) || 0) // 0 = any stylist
   const [month, setMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1))
@@ -36,9 +37,8 @@ export default function Book() {
   const service = services?.find((s) => s.id === Number(params.get('service'))) ?? services?.[0]
   const stylist = staff?.find((s) => s.id === stylistId)
 
-  // Real availability from the backend
   const availPath = date && service
-    ? `/appointments/availability?date=${toDateKey(date)}&serviceId=${service.id}${stylistId ? `&staffId=${stylistId}` : ''}`
+    ? `/appointments/availability?date=${toDateKey(date)}&serviceId=${service.id}${stylistId ? `&staffId=${stylistId}` : ''}${rescheduleId ? `&excludeId=${rescheduleId}` : ''}`
     : null
   const { data: avail, loading: slotsLoading } = useApi(availPath)
   const slots = avail?.slots ?? []
@@ -61,11 +61,11 @@ export default function Book() {
     setSaving(true)
     setError('')
     try {
-      const booking = await api('/appointments', {
-        method: 'POST',
-        body: { serviceId: service.id, staffId: stylistId || null, date: toDateKey(date), time },
-      })
-      navigate('/booking-confirmed', { state: booking })
+      const body = { serviceId: service.id, staffId: stylistId || null, date: toDateKey(date), time }
+      const booking = rescheduleId
+        ? await api(`/appointments/${rescheduleId}/reschedule`, { method: 'PATCH', body })
+        : await api('/appointments', { method: 'POST', body })
+      navigate('/booking-confirmed', { state: { ...booking, rescheduled: !!rescheduleId } })
     } catch (err) {
       setError(err.message)
       setTime(null)
@@ -76,6 +76,15 @@ export default function Book() {
 
   return (
     <section className="space-y-8 px-20 pt-10 pb-20">
+      {rescheduleId && (
+        <div className="flex items-center gap-3 rounded-2xl bg-plum-soft px-5 py-4 text-plum">
+          <RefreshCw size={18} />
+          <p className="text-sm font-medium">
+            Rescheduling booking <b>#VLV-{String(rescheduleId).padStart(4, '0')}</b>. Pick a new date and time; your old slot will be released.
+          </p>
+        </div>
+      )}
+
       {/* Stepper */}
       <div className="flex items-center gap-3">
         {['Service', 'Stylist', 'Date & time', 'Confirm'].map((s, i) => {
@@ -196,14 +205,14 @@ export default function Book() {
 
         {/* Summary */}
         <aside className="sticky top-28 w-[380px] space-y-5 rounded-3xl border border-line bg-white p-7">
-          <h2 className="font-display text-[22px] font-semibold">Booking summary</h2>
+          <h2 className="font-display text-[22px] font-semibold">{rescheduleId ? 'New booking time' : 'Booking summary'}</h2>
           <div className="flex items-center gap-3.5 rounded-[14px] bg-cream p-3">
             <ServiceImage icon={service.icon} className="size-13 rounded-[10px] [&_svg]:size-5" />
             <div className="flex-1">
               <p className="font-semibold">{service.name}</p>
               <p className="text-[13px] text-muted">{formatDuration(service.duration)}</p>
             </div>
-            <Link to="/services" className="text-[13px] font-semibold text-clay">Change</Link>
+            {!rescheduleId && <Link to="/services" className="text-[13px] font-semibold text-clay">Change</Link>}
           </div>
           <dl className="space-y-3 text-sm">
             {[
@@ -228,7 +237,7 @@ export default function Book() {
           </p>
           {error && <p className="rounded-[10px] bg-[#F3D9D6] px-3 py-2.5 text-sm font-medium text-[#9A3B30]">{error}</p>}
           <Button full disabled={!date || !time || saving} onClick={confirm}>
-            {saving ? 'Booking…' : user ? 'Confirm booking' : 'Log in to book'}
+            {saving ? 'Saving…' : !user ? 'Log in to book' : rescheduleId ? 'Confirm new time' : 'Confirm booking'}
           </Button>
           <p className="text-center text-xs text-muted">Free cancellation up to 2 hours before</p>
         </aside>

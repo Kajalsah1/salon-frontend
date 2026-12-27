@@ -27,8 +27,10 @@ export default function BookingConfirmed() {
           <span className="grid size-16 place-items-center rounded-full bg-[#3E6B45] text-white"><Check size={32} /></span>
         </span>
         <div className="space-y-2.5 text-center">
-          <h1 className="font-display text-[40px] font-semibold">You’re booked!</h1>
-          <p className="mx-auto max-w-[420px] leading-6 text-muted">Your appointment is saved. See you soon!</p>
+          <h1 className="font-display text-[40px] font-semibold">{state.rescheduled ? 'Booking rescheduled!' : 'You’re booked!'}</h1>
+          <p className="mx-auto max-w-[420px] leading-6 text-muted">
+            {state.rescheduled ? 'Your appointment has been moved to the new time.' : 'Your appointment is saved. See you soon!'}
+          </p>
         </div>
         <div className="w-full space-y-3.5 rounded-[18px] bg-cream p-6">
           <div className="flex items-center justify-between">
