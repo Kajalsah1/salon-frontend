@@ -9,7 +9,7 @@ export default function Login() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const { login, register } = useAuth()
-  const [mode, setMode] = useState('signin') // 'signin' | 'signup'
+  const [mode, setMode] = useState('signin')
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -24,9 +24,7 @@ export default function Login() {
     setError('')
     setLoading(true)
     try {
-      const user = mode === 'signin'
-        ? await login(form.email, form.password)
-        : await register(form.name, form.email, form.password)
+      const user = mode === 'signin' ? await login(form.email, form.password) : await register(form.name, form.email, form.password)
       const next = params.get('next')
       navigate(next || (user.role === 'admin' ? '/admin' : '/'))
     } catch (err) {
@@ -38,50 +36,41 @@ export default function Login() {
 
   return (
     <div className="flex min-h-screen">
-      {/* Brand panel */}
-      <div className="flex flex-1 flex-col justify-between bg-plum p-16">
+      {/* Brand panel: desktop only */}
+      <div className="hidden flex-1 flex-col justify-between bg-plum p-16 lg:flex">
         <Link to="/" className="flex items-center gap-2.5">
-          <span className="grid size-10 place-items-center rounded-[10px] bg-clay">
-            <Scissors size={20} className="text-white" />
-          </span>
+          <span className="grid size-10 place-items-center rounded-[10px] bg-clay"><Scissors size={20} className="text-white" /></span>
           <span className="font-display text-[26px] font-semibold text-white">Velvet</span>
         </Link>
         <div className="space-y-6">
           <h1 className="font-display text-[64px] leading-[70px] text-white">Look good.<br />Feel better.</h1>
-          <p className="max-w-[480px] font-display text-xl italic leading-[30px] text-[#CCB8C7]">
-            Book your salon visit without a single phone call.
-          </p>
+          <p className="max-w-[480px] font-display text-xl italic leading-[30px] text-[#CCB8C7]">Book your salon visit without a single phone call.</p>
         </div>
         <ul className="space-y-3.5">
-          {['See real-time available slots', 'Choose your favourite stylist', 'Get reminders before your visit'].map((f) => (
+          {['See real-time available slots', 'Choose your favourite stylist', 'Reschedule or cancel any time'].map((f) => (
             <li key={f} className="flex items-center gap-3 text-white">
-              <span className="grid size-7 place-items-center rounded-full bg-[#613657] text-clay"><Check size={16} /></span>
-              {f}
+              <span className="grid size-7 place-items-center rounded-full bg-[#613657] text-clay"><Check size={16} /></span>{f}
             </li>
           ))}
         </ul>
       </div>
 
-      {/* Form side */}
-      <div className="grid flex-1 place-items-center p-10">
-        <form onSubmit={handleSubmit} className="w-[420px] space-y-6">
+      {/* Form */}
+      <div className="flex flex-1 flex-col items-center justify-center px-5 py-10 md:p-10">
+        <Link to="/" className="mb-8 flex items-center gap-2.5 lg:hidden">
+          <span className="grid size-10 place-items-center rounded-[10px] bg-plum"><Scissors size={20} className="text-white" /></span>
+          <span className="font-display text-[26px] font-semibold text-plum">Velvet</span>
+        </Link>
+        <form onSubmit={handleSubmit} className="w-full max-w-[420px] space-y-6">
           <div className="space-y-2">
-            <h2 className="font-display text-[40px] font-semibold">
-              {mode === 'signin' ? 'Welcome back' : 'Create your account'}
-            </h2>
-            <p className="text-muted">
-              {mode === 'signin' ? 'Sign in to book and manage your appointments.' : 'It takes less than a minute.'}
-            </p>
+            <h2 className="font-display text-[32px] font-semibold md:text-[40px]">{mode === 'signin' ? 'Welcome back' : 'Create your account'}</h2>
+            <p className="text-muted">{mode === 'signin' ? 'Sign in to book and manage your appointments.' : 'It takes less than a minute.'}</p>
           </div>
 
           <div className="flex rounded-full bg-sand p-1">
             {[['signin', 'Sign in'], ['signup', 'Create account']].map(([key, text]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => { setMode(key); setError('') }}
-                className={`flex-1 cursor-pointer rounded-full py-2.5 text-sm ${mode === key ? 'bg-white font-semibold shadow-sm' : 'font-medium text-muted'}`}
-              >
+              <button key={key} type="button" onClick={() => { setMode(key); setError('') }}
+                className={`flex-1 cursor-pointer rounded-full py-2.5 text-sm ${mode === key ? 'bg-white font-semibold shadow-sm' : 'font-medium text-muted'}`}>
                 {text}
               </button>
             ))}
@@ -95,13 +84,8 @@ export default function Login() {
 
           {error && <p className="rounded-[10px] bg-[#F3D9D6] px-3 py-2.5 text-sm font-medium text-[#9A3B30]">{error}</p>}
 
-          <Button full type="submit" disabled={loading}>
-            {loading ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}
-          </Button>
-
-          <p className="text-center text-sm text-muted">
-            Salon staff? Sign in with your admin account to open the admin panel.
-          </p>
+          <Button full type="submit" disabled={loading}>{loading ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}</Button>
+          <p className="text-center text-sm text-muted">Salon staff? Sign in with your admin account to open the admin panel.</p>
         </form>
       </div>
     </div>

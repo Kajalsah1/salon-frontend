@@ -6,11 +6,13 @@ import { formatPrice, formatTime } from '../../data/mockData'
 import { useApi } from '../../useApi'
 import { useAuth } from '../../auth.jsx'
 
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+
 export default function Dashboard() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { data: stats, error } = useApi('/admin/stats')
-  const { data: appts } = useApi('/appointments') // today's bookings
+  const { data: appts } = useApi('/appointments')
 
   const now = new Date()
   const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening'
@@ -35,7 +37,7 @@ export default function Dashboard() {
         <div>
           <h1 className="font-display text-[32px] font-semibold">{greeting}, {user?.name.split(' ')[0]}</h1>
           <p className="text-[15px] text-muted">
-            {now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {stats.todayTotal} appointments today
+            {now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {plural(stats.todayTotal, 'appointment')} today
           </p>
         </div>
         <Button onClick={() => navigate('/admin/appointments')}>Open calendar</Button>

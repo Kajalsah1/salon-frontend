@@ -21,11 +21,11 @@ export default function Stylists() {
   const todayIdx = new Date().getDay()
 
   return (
-    <section className="space-y-8 px-20 pt-14 pb-20">
+    <section className="space-y-6 px-5 pt-8 pb-16 md:space-y-8 md:px-10 md:pt-14 md:pb-20 lg:px-20">
       <div className="space-y-2.5">
         <p className="text-[13px] font-bold tracking-[0.12em] text-clay">OUR TEAM</p>
-        <h1 className="font-display text-5xl">Meet the stylists</h1>
-        <p className="text-[17px] text-muted">Pick someone you trust, or let us match you with whoever is free first.</p>
+        <h1 className="font-display text-4xl md:text-5xl">Meet the stylists</h1>
+        <p className="text-base text-muted md:text-[17px]">Pick someone you trust, or let us match you with whoever is free first.</p>
       </div>
 
       {loading ? (
@@ -33,12 +33,12 @@ export default function Stylists() {
       ) : error ? (
         <p className="py-20 text-center text-[#9A3B30]">{error}</p>
       ) : (
-        <div className="grid grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
           {staff.map((s, i) => {
             const isOn = s.workingDays.includes(todayIdx)
             return (
-              <div key={s.id} className="flex flex-col items-center gap-4 rounded-[24px] border border-line bg-white p-7 text-center">
-                <span className="grid size-24 place-items-center rounded-full text-3xl font-semibold text-white" style={{ background: COLORS[i % COLORS.length] }}>
+              <div key={s.id} className="flex flex-col items-center gap-4 rounded-[24px] border border-line bg-white p-6 text-center md:p-7">
+                <span className="grid size-20 place-items-center rounded-full text-2xl font-semibold text-white md:size-24 md:text-3xl" style={{ background: COLORS[i % COLORS.length] }}>
                   {initials(s.name)}
                 </span>
                 <div className="space-y-1">
@@ -46,17 +46,13 @@ export default function Stylists() {
                   <p className="text-muted">{s.role}</p>
                 </div>
                 <div className="flex items-center gap-3 text-sm">
-                  {s.rating && (
-                    <span className="flex items-center gap-1 font-semibold"><Star size={15} className="fill-clay text-clay" /> {s.rating}</span>
-                  )}
+                  {s.rating && <span className="flex items-center gap-1 font-semibold"><Star size={15} className="fill-clay text-clay" /> {s.rating}</span>}
                   <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${isOn ? 'bg-[#DEECDD] text-[#3E6B45]' : 'bg-sand text-muted'}`}>
                     {isOn ? 'Working today' : 'Off today'}
                   </span>
                 </div>
                 <div className="flex min-h-7 flex-wrap justify-center gap-1.5">
-                  {s.skills.map((k) => (
-                    <span key={k} className="rounded-full bg-plum-soft px-2.5 py-1 text-xs font-semibold text-plum">{k}</span>
-                  ))}
+                  {s.skills.map((k) => <span key={k} className="rounded-full bg-plum-soft px-2.5 py-1 text-xs font-semibold text-plum">{k}</span>)}
                 </div>
                 <p className="flex items-center gap-1.5 text-sm text-muted"><CalendarDays size={15} /> {daysText(s.workingDays)}</p>
                 <Button full onClick={() => navigate(`/book?stylist=${s.id}`)}>Book with {s.name.split(' ')[0]}</Button>

@@ -18,6 +18,7 @@ const STYLE = {
 const toHours = (t) => { const [h, m] = t.split(':').map(Number); return h + m / 60 }
 const toKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const initials = (n) => n.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 export default function Appointments() {
   const [day, setDay] = useState(new Date())
@@ -47,7 +48,7 @@ export default function Appointments() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-[32px] font-semibold">Appointments</h1>
-          <p className="text-[15px] text-muted">{active.length} bookings · {staff.length} stylists</p>
+          <p className="text-[15px] text-muted">{plural(active.length, 'booking')} · {plural(staff.length, 'stylist')}</p>
         </div>
         <div className="flex items-center gap-3">
           <Button variant="secondary" onClick={() => setDay(new Date())}>Today</Button>
@@ -76,7 +77,7 @@ export default function Appointments() {
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">{s.name}</p>
                 <p className="text-xs text-muted">
-                  {s.workingDays.includes(day.getDay()) ? `${active.filter((a) => a.staffId === s.id).length} bookings` : 'Off today'}
+                  {s.workingDays.includes(day.getDay()) ? plural(active.filter((a) => a.staffId === s.id).length, 'booking') : 'Off today'}
                 </p>
               </div>
             </div>

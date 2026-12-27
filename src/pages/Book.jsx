@@ -27,7 +27,7 @@ export default function Book() {
 
   const rescheduleId = Number(params.get('reschedule')) || null
   const today = new Date(); today.setHours(0, 0, 0, 0)
-  const [stylistId, setStylistId] = useState(Number(params.get('stylist')) || 0) // 0 = any stylist
+  const [stylistId, setStylistId] = useState(Number(params.get('stylist')) || 0)
   const [month, setMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1))
   const [date, setDate] = useState(null)
   const [time, setTime] = useState(null)
@@ -44,7 +44,7 @@ export default function Book() {
   const slots = avail?.slots ?? []
   const noneFree = date && !slotsLoading && slots.length > 0 && slots.every((s) => !s.available)
 
-  if (!services || !staff) return <p className="px-20 py-20 text-muted">Loading…</p>
+  if (!services || !staff) return <p className="px-5 py-20 text-muted lg:px-20">Loading…</p>
 
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
   const cells = [
@@ -75,10 +75,10 @@ export default function Book() {
   }
 
   return (
-    <section className="space-y-8 px-20 pt-10 pb-20">
+    <section className="space-y-6 px-5 pt-6 pb-16 md:space-y-8 md:px-10 md:pt-10 md:pb-20 lg:px-20">
       {rescheduleId && (
-        <div className="flex items-center gap-3 rounded-2xl bg-plum-soft px-5 py-4 text-plum">
-          <RefreshCw size={18} />
+        <div className="flex items-start gap-3 rounded-2xl bg-plum-soft px-4 py-3.5 text-plum md:items-center md:px-5 md:py-4">
+          <RefreshCw size={18} className="mt-0.5 shrink-0 md:mt-0" />
           <p className="text-sm font-medium">
             Rescheduling booking <b>#VLV-{String(rescheduleId).padStart(4, '0')}</b>. Pick a new date and time; your old slot will be released.
           </p>
@@ -86,58 +86,58 @@ export default function Book() {
       )}
 
       {/* Stepper */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 overflow-x-auto md:gap-3">
         {['Service', 'Stylist', 'Date & time', 'Confirm'].map((s, i) => {
           const done = i + 1 < step, current = i + 1 === step
           return (
-            <div key={s} className="flex items-center gap-3">
-              <span className={`grid size-[30px] place-items-center rounded-full text-[13px] font-bold ${done ? 'bg-plum text-white' : current ? 'bg-clay text-white' : 'border border-line bg-white text-muted'}`}>
-                {done ? <Check size={16} /> : i + 1}
+            <div key={s} className="flex shrink-0 items-center gap-2 md:gap-3">
+              <span className={`grid size-7 place-items-center rounded-full text-xs font-bold md:size-[30px] md:text-[13px] ${done ? 'bg-plum text-white' : current ? 'bg-clay text-white' : 'border border-line bg-white text-muted'}`}>
+                {done ? <Check size={14} /> : i + 1}
               </span>
-              <span className={`text-[15px] ${done || current ? 'font-semibold' : 'font-medium text-muted'}`}>{s}</span>
-              {i < 3 && <span className={`h-0.5 w-15 rounded ${done ? 'bg-plum' : 'bg-line'}`} />}
+              <span className={`text-sm md:text-[15px] ${done || current ? 'font-semibold' : 'font-medium text-muted'} ${current ? '' : 'hidden sm:inline'}`}>{s}</span>
+              {i < 3 && <span className={`h-0.5 w-6 rounded md:w-15 ${done ? 'bg-plum' : 'bg-line'}`} />}
             </div>
           )
         })}
       </div>
 
-      <div className="flex items-start gap-8">
-        <div className="flex-1 space-y-7">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
+        <div className="min-w-0 flex-1 space-y-6 md:space-y-7">
           {/* Stylists */}
           <div className="space-y-4">
             <div>
-              <h2 className="font-display text-2xl font-semibold">Choose your stylist</h2>
+              <h2 className="font-display text-xl font-semibold md:text-2xl">Choose your stylist</h2>
               <p className="text-sm text-muted">Or pick “Any stylist” for the earliest slot.</p>
             </div>
-            <div className="grid grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
               {[{ id: 0, name: 'Any stylist', role: 'Earliest available' }, ...staff].map((s, i) => {
                 const sel = s.id === stylistId
                 return (
                   <button
                     key={s.id}
                     onClick={() => { setStylistId(s.id); setTime(null) }}
-                    className={`relative flex cursor-pointer flex-col items-center gap-3 rounded-[18px] bg-white p-4.5 ${sel ? 'border-2 border-plum' : 'border border-line hover:border-plum/40'}`}
+                    className={`relative flex cursor-pointer flex-col items-center gap-2.5 rounded-[18px] bg-white p-3.5 md:gap-3 md:p-4.5 ${sel ? 'border-2 border-plum' : 'border border-line hover:border-plum/40'}`}
                   >
-                    <span className="grid size-16 place-items-center rounded-full text-xl font-semibold text-white" style={{ background: s.id ? COLORS[(i - 1) % COLORS.length] : '#F3ECE3' }}>
+                    <span className="grid size-12 place-items-center rounded-full text-lg font-semibold text-white md:size-16 md:text-xl" style={{ background: s.id ? COLORS[(i - 1) % COLORS.length] : '#F3ECE3' }}>
                       {s.id ? initials(s.name) : <span className="text-plum">✦</span>}
                     </span>
                     <span className="text-center">
-                      <span className="block font-semibold">{s.name}</span>
-                      <span className="block text-[13px] text-muted">{s.role}</span>
+                      <span className="block text-sm font-semibold md:text-base">{s.name}</span>
+                      <span className="block text-xs text-muted md:text-[13px]">{s.role}</span>
                     </span>
                     <span className="flex items-center gap-1 text-[13px] font-semibold">
                       {s.rating ? <><Star size={14} className="fill-clay text-clay" /> {s.rating}</> : <span className="text-muted">—</span>}
                     </span>
-                    {sel && <span className="absolute top-3 right-3 grid size-6 place-items-center rounded-full bg-plum text-white"><Check size={14} /></span>}
+                    {sel && <span className="absolute top-2.5 right-2.5 grid size-6 place-items-center rounded-full bg-plum text-white"><Check size={14} /></span>}
                   </button>
                 )
               })}
             </div>
           </div>
 
-          <div className="flex gap-5">
+          <div className="flex flex-col gap-5 md:flex-row">
             {/* Calendar */}
-            <div className="flex-1 space-y-4 rounded-[20px] border border-line bg-white p-6">
+            <div className="min-w-0 flex-1 space-y-4 rounded-[20px] border border-line bg-white p-4 md:p-6">
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold">{month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</h3>
                 <div className="flex gap-2">
@@ -145,14 +145,14 @@ export default function Book() {
                   <button onClick={() => shiftMonth(1)} className="grid size-8 cursor-pointer place-items-center rounded-full border border-line"><ChevronRight size={16} /></button>
                 </div>
               </div>
-              <div className="grid grid-cols-7 gap-y-1.5 text-center">
-                {WEEK.map((d) => <span key={d} className="py-1.5 text-xs font-semibold text-muted">{d}</span>)}
+              <div className="grid grid-cols-7 gap-y-1 text-center md:gap-y-1.5">
+                {WEEK.map((d) => <span key={d} className="py-1.5 text-[11px] font-semibold text-muted md:text-xs">{d}</span>)}
                 {cells.map((d, i) => d ? (
                   <div key={i} className="grid place-items-center">
                     <button
                       disabled={isClosed(d)}
                       onClick={() => { setDate(d); setTime(null); setError('') }}
-                      className={`size-10 cursor-pointer rounded-full text-sm font-medium disabled:cursor-not-allowed disabled:text-[#BFB5B8] ${
+                      className={`size-9 cursor-pointer rounded-full text-sm font-medium disabled:cursor-not-allowed disabled:text-[#BFB5B8] md:size-10 ${
                         sameDay(d, date) ? 'bg-plum font-bold text-white' : sameDay(d, today) ? 'border-[1.5px] border-clay font-bold' : 'hover:bg-plum-soft'
                       } ${d.getDay() === 6 && d >= today ? 'line-through' : ''}`}
                     >
@@ -161,7 +161,7 @@ export default function Book() {
                   </div>
                 ) : <span key={i} />)}
               </div>
-              <div className="flex gap-4 text-xs text-muted">
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
                 <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-plum" />Selected</span>
                 <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full border-[1.5px] border-clay" />Today</span>
                 <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-line" />Closed (Saturday)</span>
@@ -169,7 +169,7 @@ export default function Book() {
             </div>
 
             {/* Time slots */}
-            <div className="w-[340px] space-y-4 rounded-[20px] border border-line bg-white p-6">
+            <div className="w-full space-y-4 rounded-[20px] border border-line bg-white p-4 md:w-[300px] md:p-6 lg:w-[340px]">
               <div>
                 <h3 className="text-lg font-semibold">Available times</h3>
                 <p className="text-[13px] text-muted">
@@ -204,11 +204,11 @@ export default function Book() {
         </div>
 
         {/* Summary */}
-        <aside className="sticky top-28 w-[380px] space-y-5 rounded-3xl border border-line bg-white p-7">
+        <aside className="w-full space-y-5 rounded-3xl border border-line bg-white p-5 md:p-7 lg:sticky lg:top-28 lg:w-[380px] lg:shrink-0">
           <h2 className="font-display text-[22px] font-semibold">{rescheduleId ? 'New booking time' : 'Booking summary'}</h2>
           <div className="flex items-center gap-3.5 rounded-[14px] bg-cream p-3">
-            <ServiceImage icon={service.icon} className="size-13 rounded-[10px] [&_svg]:size-5" />
-            <div className="flex-1">
+            <ServiceImage icon={service.icon} className="size-13 shrink-0 rounded-[10px] [&_svg]:size-5" />
+            <div className="min-w-0 flex-1">
               <p className="font-semibold">{service.name}</p>
               <p className="text-[13px] text-muted">{formatDuration(service.duration)}</p>
             </div>
@@ -221,9 +221,9 @@ export default function Book() {
               ['Time', time ? `${label(toMin(time))} – ${label(toMin(time) + service.duration)}` : '—'],
               ['Location', 'Jhamsikhel, Lalitpur'],
             ].map(([k, v]) => (
-              <div key={k} className="flex justify-between">
+              <div key={k} className="flex justify-between gap-4">
                 <dt className="text-muted">{k}</dt>
-                <dd className="font-semibold">{v}</dd>
+                <dd className="text-right font-semibold">{v}</dd>
               </div>
             ))}
           </dl>
@@ -233,7 +233,7 @@ export default function Book() {
             <span className="font-display text-[26px] font-semibold text-plum">{formatPrice(service.price)}</span>
           </div>
           <p className="flex items-center gap-2 rounded-[10px] bg-plum-soft px-3 py-2.5 text-[13px] font-medium text-plum">
-            <Info size={14} /> Pay at the salon after your service
+            <Info size={14} className="shrink-0" /> Pay at the salon after your service
           </p>
           {error && <p className="rounded-[10px] bg-[#F3D9D6] px-3 py-2.5 text-sm font-medium text-[#9A3B30]">{error}</p>}
           <Button full disabled={!date || !time || saving} onClick={confirm}>
