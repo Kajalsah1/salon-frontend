@@ -26,7 +26,8 @@ export default function Login() {
     try {
       const user = mode === 'signin' ? await login(form.email, form.password) : await register(form.name, form.email, form.password)
       const next = params.get('next')
-      navigate(next || (user.role === 'admin' ? '/admin' : '/'))
+      const home = user.role === 'admin' ? '/admin' : user.role === 'staff' ? '/staff' : '/'
+      navigate(next || home)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -85,7 +86,7 @@ export default function Login() {
           {error && <p className="rounded-[10px] bg-[#F3D9D6] px-3 py-2.5 text-sm font-medium text-[#9A3B30]">{error}</p>}
 
           <Button full type="submit" disabled={loading}>{loading ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}</Button>
-          <p className="text-center text-sm text-muted">Salon staff? Sign in with your admin account to open the admin panel.</p>
+          <p className="text-center text-sm text-muted">Salon owner or stylist? Sign in with the account the salon gave you.</p>
         </form>
       </div>
     </div>

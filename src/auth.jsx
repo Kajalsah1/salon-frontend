@@ -39,11 +39,12 @@ export function AuthProvider({ children }) {
 
 export const useAuth = () => useContext(AuthContext)
 
-// Wrap pages that need login (admin = true for admin-only pages)
-export function RequireAuth({ children, admin = false }) {
+// Wrap pages that need login (admin / staff = only that role)
+export function RequireAuth({ children, admin = false, staff = false }) {
   const { user } = useAuth()
   const location = useLocation()
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
   if (admin && user.role !== 'admin') return <Navigate to="/" replace />
+  if (staff && user.role !== 'staff') return <Navigate to="/" replace />
   return children
 }

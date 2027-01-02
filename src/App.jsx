@@ -9,6 +9,7 @@ import Book from './pages/Book'
 import BookingConfirmed from './pages/BookingConfirmed'
 import MyBookings from './pages/MyBookings'
 import Login from './pages/Login'
+import StaffPortal from './pages/StaffPortal'
 import Dashboard from './pages/admin/Dashboard'
 import Appointments from './pages/admin/Appointments'
 import AdminServices from './pages/admin/AdminServices'
@@ -29,6 +30,8 @@ export default function App() {
         <Route path="/booking-confirmed" element={<RequireAuth><BookingConfirmed /></RequireAuth>} />
         <Route path="/my-bookings" element={<RequireAuth><MyBookings /></RequireAuth>} />
       </Route>
+
+      <Route path="/staff" element={<RequireAuth staff><StaffPortal /></RequireAuth>} />
 
       <Route path="/admin" element={<RequireAuth admin><AdminLayout /></RequireAuth>}>
         <Route index element={<Dashboard />} />
